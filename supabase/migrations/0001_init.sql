@@ -1,7 +1,6 @@
 -- Bading University Community Calendar — database schema
 -- Run in the Supabase SQL editor (or `supabase db push`).
 
-create extension if not exists pgcrypto;
 
 -- ───────────────────────────────── profiles ─────────────────────────────────
 create table public.profiles (
