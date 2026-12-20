@@ -1,7 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#0a3fa8"/>
-  <rect x="0" y="0" width="64" height="18" rx="14" fill="#e3110f"/>
-  <rect x="0" y="10" width="64" height="8" fill="#e3110f"/>
-  <circle cx="18" cy="9" r="3" fill="#fff"/><circle cx="46" cy="9" r="3" fill="#fff"/>
-  <text x="32" y="51" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-size="30" fill="#fff" letter-spacing="1">BU</text>
+  <rect width="64" height="64" rx="16" fill="#ff4f7b"/>
+  <path d="M50 8c.8 6.5 4.5 10.2 11 11-6.5.8-10.2 4.5-11 11-.8-6.5-4.5-10.2-11-11 6.5-.8 10.2-4.5 11-11Z" fill="#120a0e" opacity=".35"/>
+  <text x="31" y="45" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="29" fill="#120a0e" letter-spacing="-1">BU</text>
 </svg>

@@ -21,7 +21,7 @@ export function ImageField({ value, onChange, folder, label = "Image", aspect = 
 
   return (
     <div className="imagefield">
-      <span className="label">{label}</span>
+      {label && <span className="label">{label}</span>}
       {value ? (
         <div className="imagefield-preview" style={{ aspectRatio: aspect }}>
           <img src={value} alt="" />

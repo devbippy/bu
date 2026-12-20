@@ -24,7 +24,7 @@ export function OverviewTab({ go }: { go: Go }) {
       </p>
 
       <div className="stats">
-        {admin && <button className="stat" style={{ border: 0, textAlign: "left", cursor: "pointer" }} onClick={() => go("review")}><b>{events.filter((e) => e.status === "pending").length}</b><span>pending submissions</span></button>}
+        {admin && <button className="stat" style={{ border: 0, borderLeft: 0, textAlign: "left", cursor: "pointer", font: "inherit", color: "inherit", background: "none" }} onClick={() => go("review")}><b>{events.filter((e) => e.status === "pending").length}</b><span>pending submissions</span></button>}
         <div className="stat"><b>{events.filter((e) => e.status === "approved").length}</b><span>published events</span></div>
         <div className="stat"><b>{week.length}</b><span>happening this week</span></div>
         <div className="stat"><b>{myRsvps.length}</b><span>upcoming RSVPs</span></div>

@@ -153,6 +153,8 @@ export interface Settings {
   contributors_auto_publish: boolean;
   timezone: string;
   /* ── look & feel (concept D) ── */
+  /** browser tab icon; falls back to the logo, then the built-in icon */
+  favicon_url: string | null;
   /** short wordmark in the header, e.g. "BADING U." */
   short_name: string;
   /** the one brand colour: buttons, today, links */
@@ -203,6 +205,7 @@ export const DEFAULT_SETTINGS: Settings = {
   allow_member_submissions: true,
   contributors_auto_publish: true,
   timezone: "Asia/Manila",
+  favicon_url: null,
   short_name: "Bading U.",
   brand_color: "#ff4f7b",
   default_mode: "system",
