@@ -14,7 +14,7 @@ function OccRow({ o, showDate }: { o: Occurrence; showDate?: boolean }) {
   return (
     <button className="occrow" style={{ ["--c" as string]: colorOf(o.event) }} onClick={() => setModal({ kind: "event", occurrence: o })}>
       <span className="occrow-thumb">
-        {o.event.cover_url ? <img src={o.event.cover_url} alt="" /> : <span>{cat?.emoji ?? "📅"}</span>}
+        {o.virtual === "birthday" ? <span>🎂</span> : o.event.cover_url ? <img src={o.event.cover_url} alt="" /> : <span>{cat?.emoji ?? "📅"}</span>}
       </span>
       <span className="occrow-main">
         <b>{o.event.status === "pending" && "⏳ "}{o.event.title}</b>

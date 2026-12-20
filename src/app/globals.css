@@ -95,7 +95,7 @@ button.tag { cursor: pointer; }
 .tag-bad { --c: var(--bad); }
 .tag-lock { --c: #475569; }
 .tag-muted { --c: #64748b; }
-.badge { background: var(--accent); color: #fff; border-radius: 999px; font-size: 11px; padding: 1px 7px; margin-left: 4px; font-weight: 700; }
+.badge { white-space: nowrap; background: var(--accent); color: #fff; border-radius: 999px; font-size: 11px; padding: 1px 7px; margin-left: 4px; font-weight: 700; }
 
 .avatar { border-radius: 50%; object-fit: cover; flex: none; background: #e5e7eb; display: inline-block; }
 .avatar-fallback { display: inline-grid; place-items: center; background: var(--primary); color: #fff; font-weight: 700; }
@@ -133,7 +133,7 @@ button.tag { cursor: pointer; }
 }
 .logo-img { border-radius: 50%; object-fit: cover; }
 .topnav { display: flex; gap: 4px; }
-.topnav a { text-decoration: none; color: var(--muted); font-weight: 600; padding: 7px 12px; border-radius: 9px; }
+.topnav a { white-space: nowrap; text-decoration: none; color: var(--muted); font-weight: 600; padding: 7px 12px; border-radius: 9px; }
 .topnav a.on, .topnav a:hover { color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, white); }
 .topbar-right { margin-left: auto; }
 .usermenu { position: relative; }
@@ -171,7 +171,7 @@ button.tag { cursor: pointer; }
 .poster-frame { position: relative; padding: 10px; }
 .poster-hint { text-align: center; color: var(--muted); font-size: 13px; margin: 6px 0 0; }
 
-.feature { position: relative; aspect-ratio: 16 / 6.2; overflow: hidden; background: #dfeefa; }
+.feature { position: relative; aspect-ratio: 16 / 5.2; overflow: hidden; background: #dfeefa; }
 .feature img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .feature-caption {
   position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 18px 12px; color: #fff;
@@ -184,9 +184,16 @@ button.tag { cursor: pointer; }
   font-size: 12.5px; font-weight: 600; padding: 6px 10px; border-radius: 8px; box-shadow: var(--shadow); opacity: 0; transition: opacity .2s;
 }
 .feature:hover .feature-edit, .feature-edit:focus { opacity: 1; }
-.decor { position: absolute; top: 6px; left: 0; right: 0; display: flex; justify-content: space-around; font-size: 22px; pointer-events: none; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 20%)); }
-.decor span:nth-child(odd) { transform: translateY(8px) rotate(-8deg); }
-.decor span:nth-child(even) { transform: rotate(10deg); }
+.garland { position: absolute; top: 0; left: 0; right: 0; height: 56px; pointer-events: none; }
+.garland svg { position: absolute; inset: 0 0 auto; width: 100%; height: 26px; overflow: visible; }
+.garland path { fill: none; stroke: rgb(60 40 30 / 55%); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.garland span {
+  position: absolute; top: 14px; transform: translateX(-50%); transform-origin: 50% -10px; font-size: 22px; line-height: 1;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 25%)); animation: sway 3.2s ease-in-out infinite alternate;
+}
+.garland span::before { content: ""; position: absolute; left: 50%; top: -8px; height: 8px; border-left: 1.5px solid rgb(60 40 30 / 55%); }
+@keyframes sway { from { rotate: -7deg; } to { rotate: 7deg; } }
+@media (prefers-reduced-motion: reduce) { .garland span { animation: none; } }
 
 .mhead { display: grid; grid-template-columns: 1fr 2.4fr 1fr; gap: 4px; margin-top: 8px; }
 .mhead-year, .mhead-month h1 {
@@ -244,8 +251,13 @@ button.tag { cursor: pointer; }
   display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%;
   border: 1.5px solid color-mix(in srgb, var(--primary) 30%, white); border-radius: 6px; padding: 6px 8px;
 }
-.mooncard b { display: block; font-family: var(--font-head); color: var(--primary); font-size: 13px; text-transform: uppercase; line-height: 1.1; }
-.mooncard span { font-family: var(--font-head); color: var(--primary); font-size: 12px; }
+.mooncard-text { display: flex; flex-direction: column; min-width: 0; font-family: var(--font-head); color: var(--primary); line-height: 1.15; }
+.mooncard b { font-size: 13px; text-transform: uppercase; }
+.cell-empty .mooncard { padding: 5px 6px; gap: 4px; }
+.cell-empty .mooncard svg { width: 32px; height: 32px; }
+.mooncard span { font-size: 12px; white-space: nowrap; }
+.mooncard small { font-size: 11px; opacity: .75; white-space: nowrap; }
+.mooncard svg { flex: none; }
 .moonstrip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; margin-top: 8px; }
 
 .pfoot { display: grid; grid-template-columns: 1fr 1.7fr 1fr; gap: 18px; margin-top: 14px; align-items: start; }
@@ -333,6 +345,8 @@ button.tag { cursor: pointer; }
 .week-list .occrow-thumb { width: 100%; height: 54px; }
 .week-list .occrow-meta { align-items: flex-start; }
 .week-list .occrow-main b { white-space: normal; font-size: 13px; }
+.week-list .occrow-meta { min-width: 0; max-width: 100%; }
+.week-list .tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
 .agenda { display: flex; flex-direction: column; gap: 14px; }
 .agenda-day { display: flex; gap: 16px; }
 .agenda-date { width: 64px; flex: none; text-align: center; font-family: var(--font-head); color: var(--primary); }
@@ -446,6 +460,7 @@ button.tag { cursor: pointer; }
 .mdedit-preview { padding: 10px 12px; min-height: 120px; }
 
 /* ───────────── dashboard ───────────── */
+.dash > * { min-width: 0; }
 .dash { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 22px; align-items: start; }
 .dash-nav { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 76px; }
 .dash-nav button { text-align: left; background: none; border: 0; padding: 9px 12px; border-radius: 9px; cursor: pointer; font-weight: 600; color: var(--muted); display: flex; align-items: center; gap: 8px; }
@@ -518,7 +533,14 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
   .poster { padding: 8px; }
   .poster::before { padding: 6px; }
   .poster-frame { padding: 4px; }
-  .feature { aspect-ratio: 16 / 8; }
+  .feature { aspect-ratio: 16 / 7.5; }
+  .garland { height: 40px; }
+  .garland span { font-size: 15px; top: 10px; }
+  .garland svg { height: 18px; }
+  .feature-caption b { font-size: 16px; }
+  .feature-caption { padding: 20px 12px 8px; }
+  table.tbl .hide-sm-col { display: none; }
+  table.tbl td, table.tbl th { padding-left: 8px; padding-right: 8px; }
   .feature-edit { opacity: 1; font-size: 11px; }
   .mhead-month button { font-size: 30px; padding: 0 6px; }
   .wd { letter-spacing: .04em; border-right-width: 1px; }
@@ -528,14 +550,17 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
   .dots { display: flex; }
   .cell-empty { padding: 2px; }
   .mooncard { flex-direction: column-reverse; padding: 2px; border: 0; text-align: center; justify-content: center; }
-  .mooncard b { font-size: 8.5px; }
+  .mooncard b { font-size: 8.5px; white-space: normal; }
   .mooncard span { font-size: 8px; }
+  .mooncard small { display: none; }
   .mooncard svg { width: 22px; height: 22px; }
   .pfoot { grid-template-columns: 1fr 1fr; }
   .pfoot-hol { grid-column: 1 / -1; order: 3; }
   .pfoot-hol ul { columns: 1; }
   .toolbar .search { max-width: none; flex: 1 1 100%; order: 5; }
   .toolbar .spacer { display: none; }
+  .toolbar > .seg:first-child { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+  .toolbar > .seg:first-child button { padding: 6px 10px; white-space: nowrap; }
   .moonstrip { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
   .topbar .rolepill, .topnav a:first-child { display: none; }
   .topnav a { padding: 6px 8px; }
@@ -547,4 +572,20 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
   .agenda-day { flex-direction: column; gap: 6px; }
   .agenda-date { display: flex; gap: 8px; align-items: baseline; width: auto; text-align: left; }
   .occrow-meta { display: none; }
+}
+
+/* ───────────── in-app dialogs (replace browser confirm/prompt) ───────────── */
+.dlg-overlay { z-index: 150; }
+.dlg {
+  background: #fff; border-radius: 18px; width: 100%; max-width: 420px; padding: 22px 22px 18px;
+  box-shadow: 0 30px 80px rgb(0 0 0 / 30%); animation: pop .16s; display: flex; flex-direction: column; gap: 12px;
+}
+.dlg h2 { margin: 0; font-size: 20px; color: var(--primary); text-transform: uppercase; line-height: 1.2; overflow-wrap: anywhere; }
+.dlg p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.45; }
+.dlg textarea { min-height: 80px; resize: vertical; }
+.dlg-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 4px; }
+@media (max-width: 720px) {
+  .dlg-overlay { place-items: end stretch; }
+  .dlg { max-width: none; border-radius: 18px 18px 0 0; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+  .dlg-actions .btn { flex: 1; }
 }

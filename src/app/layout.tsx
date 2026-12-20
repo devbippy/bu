@@ -3,6 +3,7 @@ import { Anton, Inter, Oswald } from "next/font/google";
 import { AppProvider } from "@/components/AppProvider";
 import { Header } from "@/components/Header";
 import { ModalHost } from "@/components/modals/ModalHost";
+import { DialogProvider } from "@/components/ui/Dialog";
 import { Toasts } from "@/components/ui/Toasts";
 import "./globals.css";
 
@@ -21,12 +22,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${anton.variable} ${oswald.variable} ${inter.variable}`}>
       <body>
+        <DialogProvider>
         <AppProvider>
           <Header />
           {children}
           <ModalHost />
           <Toasts />
         </AppProvider>
+        </DialogProvider>
       </body>
     </html>
   );

@@ -7,6 +7,7 @@ import { isAdmin } from "@/lib/permissions";
 import { THEMES, themeFor } from "@/lib/themes";
 import type { ImageSubmission, ThemeName } from "@/lib/types";
 import { useApp } from "../AppProvider";
+import { useDialog } from "../ui/Dialog";
 import { ImageField } from "../ui/ImageField";
 
 const label = (mk: string) => `${MONTHS[parseMonthKey(mk).m - 1]} ${parseMonthKey(mk).y}`;
@@ -14,6 +15,7 @@ const label = (mk: string) => `${MONTHS[parseMonthKey(mk).m - 1]} ${parseMonthKe
 export function ImagesTab({ initialMonth }: { initialMonth: string | null }) {
   const { me, today, monthSettings, store, run, settings } = useApp();
   const admin = isAdmin(me);
+  const dialog = useDialog();
   const thisMonth = today.slice(0, 7);
   const [mk, setMk] = useState(initialMonth && /^\d{4}-\d{2}$/.test(initialMonth) ? initialMonth : admin ? thisMonth : shiftMonthKey(thisMonth, 1));
   const current = monthSettings.find((x) => x.month_key === mk);
@@ -107,7 +109,7 @@ export function ImagesTab({ initialMonth }: { initialMonth: string | null }) {
                     <span className="spacer" />
                     {admin && s.status !== "selected" && <button className="btn btn-small btn-ok" onClick={() => run(() => store.reviewImage(s.id, "selected"), "Featured image updated!").then(loadSubs)}>Pick</button>}
                     {admin && s.status === "pending" && <button className="btn btn-small btn-light" onClick={() => run(() => store.reviewImage(s.id, "rejected")).then(loadSubs)}>Pass</button>}
-                    {(admin || s.submitted_by === me?.id) && <button className="btn btn-small btn-bad-outline" onClick={() => confirm("Remove this suggestion?") && run(() => store.deleteImageSubmission(s.id)).then(loadSubs)}>×</button>}
+                    {(admin || s.submitted_by === me?.id) && <button className="btn btn-small btn-bad-outline" onClick={async () => { if (await dialog({ title: "Remove this suggestion?", confirm: "Remove", danger: true })) run(() => store.deleteImageSubmission(s.id)).then(loadSubs); }}>×</button>}
                   </div>
                 </div>
               </div>

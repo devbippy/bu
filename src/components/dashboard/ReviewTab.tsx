@@ -3,10 +3,12 @@
 import { formatRange, formatTimeRange } from "@/lib/dates";
 import { describeRecurrence } from "@/lib/recurrence";
 import { useApp } from "../AppProvider";
+import { useDialog } from "../ui/Dialog";
 import { Markdown } from "../ui/Markdown";
 
 export function ReviewTab() {
   const { events, store, run, setModal, categoryOf, colorOf } = useApp();
+  const dialog = useDialog();
   const pending = events.filter((e) => e.status === "pending").sort((a, b) => a.created_at.localeCompare(b.created_at));
   return (
     <>
@@ -30,8 +32,8 @@ export function ReviewTab() {
               <div className="row gap-s wrap" style={{ marginTop: 10 }}>
                 <button className="btn btn-small btn-ok" onClick={() => run(() => store.reviewEvent(e.id, "approved"), `"${e.title}" is now live!`)}>✓ Approve</button>
                 <button className="btn btn-small btn-light" onClick={() => setModal({ kind: "form", event: e })}>Edit first</button>
-                <button className="btn btn-small btn-bad-outline" onClick={() => {
-                  const reason = prompt(`Why are you declining "${e.title}"? (The submitter will see this.)`);
+                <button className="btn btn-small btn-bad-outline" onClick={async () => {
+                  const reason = await dialog({ title: `Decline "${e.title}"?`, input: { label: "Reason (the submitter will see this)", placeholder: "e.g. We already have a game night that week", optional: true }, confirm: "Decline", danger: true });
                   if (reason === null) return;
                   run(() => store.reviewEvent(e.id, "rejected", reason || undefined), "Submission declined.");
                 }}>Decline</button>

@@ -5,6 +5,7 @@ import { canEdit, canSubmit, isAdmin } from "@/lib/permissions";
 import { describeRecurrence } from "@/lib/recurrence";
 import type { CalEvent } from "@/lib/types";
 import { useApp } from "../AppProvider";
+import { useDialog } from "../ui/Dialog";
 
 export function EventsTab() {
   const { me, events, categories, categoryOf, setModal, store, run, settings, today } = useApp();
@@ -13,6 +14,7 @@ export function EventsTab() {
   const [cat, setCat] = useState("all");
   const [when, setWhen] = useState<"upcoming" | "past" | "all">("upcoming");
   const admin = isAdmin(me);
+  const dialog = useDialog();
   const list = events
     .filter((e) => admin || e.created_by === me?.id)
     .filter((e) => status === "all" || e.status === status)
@@ -50,7 +52,7 @@ export function EventsTab() {
       </div>
       <div className="table-wrap">
         <table className="tbl">
-          <thead><tr><th>Event</th><th>When</th><th>Type</th><th>Status</th>{admin && <th>Added by</th>}<th /></tr></thead>
+          <thead><tr><th>Event</th><th>When</th><th className="hide-sm-col">Type</th><th>Status</th>{admin && <th className="hide-sm-col">Added by</th>}<th /></tr></thead>
           <tbody>
             {list.length === 0 && <tr><td colSpan={6} className="muted" style={{ textAlign: "center", padding: 30 }}>No events match.</td></tr>}
             {list.map((e) => {
@@ -63,14 +65,14 @@ export function EventsTab() {
                     {e.recurrence && <div className="fine">🔁 {describeRecurrence(e.recurrence, e.start_date)}</div>}
                   </td>
                   <td style={{ whiteSpace: "nowrap" }}>{formatDate(e.start_date, { short: true, year: true })}<div className="fine">{formatTimeRange(e.start_time, e.end_time)}</div></td>
-                  <td>{c ? <span className="tag" style={{ ["--c" as string]: c.color }}>{c.emoji} {c.name}</span> : <span className="muted">—</span>}</td>
+                  <td className="hide-sm-col">{c ? <span className="tag" style={{ ["--c" as string]: c.color }}>{c.emoji} {c.name}</span> : <span className="muted">—</span>}</td>
                   <td><span className={`status status-${e.status}`}>{e.status === "approved" ? "published" : e.status}</span></td>
-                  {admin && <td className="small">{e.created_by_name ?? "—"}</td>}
+                  {admin && <td className="small hide-sm-col">{e.created_by_name ?? "—"}</td>}
                   <td>
                     <div className="actions">
                       {canEdit(me, e) && <button className="btn btn-small btn-light" onClick={() => setModal({ kind: "form", event: e })}>Edit</button>}
                       {canSubmit(me, settings) && <button className="btn btn-small btn-light" title="Duplicate" onClick={() => duplicate(e)}>⧉</button>}
-                      {canEdit(me, e) && <button className="btn btn-small btn-bad-outline" onClick={() => confirm(`Delete "${e.title}"${e.recurrence ? " and all its repeats" : ""}?`) && run(() => store.deleteEvent(e.id), "Deleted.")}>Delete</button>}
+                      {canEdit(me, e) && <button className="btn btn-small btn-bad-outline" onClick={async () => { if (await dialog({ title: `Delete "${e.title}"?`, message: e.recurrence ? "This deletes every date in the series. This can't be undone." : "This can't be undone.", confirm: "Delete", danger: true })) run(() => store.deleteEvent(e.id), "Deleted."); }}>Delete</button>}
                     </div>
                   </td>
                 </tr>

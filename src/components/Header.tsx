@@ -7,6 +7,7 @@ import { isAdmin, ROLE_LABEL } from "@/lib/permissions";
 import type { DemoIdentity } from "@/lib/store";
 import { useApp } from "./AppProvider";
 import { Avatar } from "./ui/Avatar";
+import { useDialog } from "./ui/Dialog";
 
 export function Logo({ size = 44 }: { size?: number }) {
   const { settings } = useApp();
@@ -28,6 +29,7 @@ const IDENTITIES: { id: DemoIdentity; label: string }[] = [
 function DemoBar() {
   const { store, refresh, setModal } = useApp();
   const [id, setId] = useState<DemoIdentity>("admin");
+  const dialog = useDialog();
   useEffect(() => setId(store.getDemoIdentity?.() ?? "guest"), [store]);
   return (
     <div className="demobar">
@@ -40,7 +42,7 @@ function DemoBar() {
         ))}
       </div>
       <button className="linkish" onClick={async () => {
-        if (!confirm("Reset all demo data back to the sample calendar?")) return;
+        if (!(await dialog({ title: "Reset demo data?", message: "Everything goes back to the sample calendar. Your demo changes will be lost.", confirm: "Reset", danger: true }))) return;
         store.resetDemo?.(); setId(store.getDemoIdentity?.() ?? "admin"); await refresh();
       }}>Reset demo data</button>
     </div>

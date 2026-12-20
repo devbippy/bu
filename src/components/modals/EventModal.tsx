@@ -10,6 +10,7 @@ import type { Memory, Occurrence, RsvpStatus } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { Avatar } from "../ui/Avatar";
 import { Markdown } from "../ui/Markdown";
+import { useDialog } from "../ui/Dialog";
 import { Modal } from "../ui/Modal";
 
 const LOCATION_ICON = { none: "", voice: "🔊", text: "💬", external: "🔗", in_person: "📍" } as const;
@@ -83,6 +84,7 @@ export function EventModal({ o: initial }: { o: Occurrence }) {
   const link = typeof window !== "undefined" ? `${window.location.origin}/?event=${encodeURIComponent(e.id)}&d=${o.date}` : "";
   const editable = !o.virtual && canEdit(me, e);
   const close = () => setModal(null);
+  const dialog = useDialog();
 
   async function rsvp(s: RsvpStatus) {
     if (!me) { toast("Log in with Discord to RSVP.", "error"); return; }
@@ -91,7 +93,11 @@ export function EventModal({ o: initial }: { o: Occurrence }) {
 
   async function remove() {
     if (e.recurrence) {
-      const choice = prompt(`"${e.title}" repeats.\nType 1 to delete only ${o.date}, or 2 to delete the whole series.`, "1");
+      const choice = await dialog({
+        title: `Delete "${e.title}"?`,
+        message: "This event repeats. Remove just this date, or every date in the series?",
+        choices: [{ value: "1", label: "Only this date" }, { value: "2", label: "Whole series", danger: true }],
+      });
       if (choice === "1") {
         const { id, status: _s, rejection_reason: _r, created_by: _c, created_by_name: _n, created_at: _a, updated_at: _u, ...rest } = e;
         await run(() => store.saveEvent({ ...rest, id, recurrence: { ...e.recurrence!, exdates: [...(e.recurrence!.exdates ?? []), o.date] } }), "That date was removed.");
@@ -102,7 +108,7 @@ export function EventModal({ o: initial }: { o: Occurrence }) {
       }
       return;
     }
-    if (!confirm(`Delete "${e.title}"? This cannot be undone.`)) return;
+    if (!(await dialog({ title: `Delete "${e.title}"?`, message: "This can't be undone.", confirm: "Delete", danger: true }))) return;
     await run(() => store.deleteEvent(e.id), "Event deleted.");
     close();
   }
@@ -181,9 +187,10 @@ export function EventModal({ o: initial }: { o: Occurrence }) {
             {isAdmin(me) && e.status === "pending" && (
               <>
                 <button className="btn btn-small btn-ok" onClick={() => run(() => store.reviewEvent(e.id, "approved"), "Approved and published!").then(close)}>Approve</button>
-                <button className="btn btn-small btn-bad" onClick={() => {
-                  const reason = prompt("Reason for declining (shown to the submitter):") ?? undefined;
-                  run(() => store.reviewEvent(e.id, "rejected", reason), "Submission declined.").then(close);
+                <button className="btn btn-small btn-bad" onClick={async () => {
+                  const reason = await dialog({ title: "Decline this submission?", input: { label: "Reason (the submitter will see this)", placeholder: "e.g. Clashes with the Christmas party, can we move it?", optional: true }, confirm: "Decline", danger: true });
+                  if (reason === null) return;
+                  run(() => store.reviewEvent(e.id, "rejected", reason || undefined), "Submission declined.").then(close);
                 }}>Decline</button>
               </>
             )}

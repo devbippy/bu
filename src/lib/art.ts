@@ -14,18 +14,26 @@ ${label ? `<text x="400" y="360" font-family="Arial Black,Arial,sans-serif" font
 }
 
 /** The classic "hills and clouds" poster image from printed wall calendars. */
-export function landscapeArt(variant: "day" | "sunset" | "night" | "snow" = "day"): string {
+export type LandscapeVariant = "day" | "sunset" | "night" | "snow" | "rose" | "rainbow";
+
+export function landscapeArt(variant: LandscapeVariant = "day"): string {
   const sky = {
     day: ["#bfe6ff", "#f2fbff"], sunset: ["#ff9a56", "#ffd8c2"], night: ["#141b4d", "#4a3d8f"], snow: ["#cfe3f5", "#f7fbff"],
+    rose: ["#ffc2d9", "#fff0f5"], rainbow: ["#d7c6ff", "#fff3e6"],
   }[variant];
   const hills = {
     day: ["#8aa60a", "#c7df7d", "#6f8f05"], sunset: ["#a30262", "#d362a4", "#7a0249"],
     night: ["#23305f", "#3d4d8a", "#18224a"], snow: ["#ffffff", "#e8f0f8", "#f4f8fc"],
+    rose: ["#e0457b", "#f59fbf", "#b8235a"], rainbow: ["#7b4fd6", "#b597f0", "#5a2fb5"],
   }[variant];
   const extra =
     variant === "night"
       ? Array.from({ length: 40 }, (_, i) => `<circle cx="${(i * 97) % 1200}" cy="${(i * 53) % 260}" r="${1 + (i % 3)}" fill="#fff" opacity=".8"/>`).join("") +
         `<circle cx="980" cy="110" r="46" fill="#fff6d5"/>`
+      : variant === "rainbow"
+        ? `<g fill="none" stroke-width="26" opacity=".85">${["#e40303", "#ff8c00", "#ffed00", "#008026", "#24408e", "#732982"].map((c, i) => `<path d="M${180 + i * 26} 470 A ${420 - i * 26} ${330 - i * 26} 0 0 1 ${1020 - i * 26} 470" stroke="${c}"/>`).join("")}</g>`
+      : variant === "rose"
+        ? Array.from({ length: 18 }, (_, i) => `<path transform="translate(${(i * 173) % 1180 + 10} ${(i * 71) % 300 + 30}) scale(${0.6 + (i % 4) * 0.25})" d="M0 6 C0 -2 10 -2 10 6 C10 -2 20 -2 20 6 C20 14 10 20 10 24 C10 20 0 14 0 6Z" fill="#fff" opacity="${0.45 + (i % 3) * 0.15}"/>`).join("")
       : variant === "sunset"
         ? `<circle cx="600" cy="420" r="120" fill="#fff1b8" opacity=".9"/>`
         : `<g fill="#fff"><ellipse cx="220" cy="130" rx="90" ry="38"/><ellipse cx="270" cy="105" rx="60" ry="45"/><ellipse cx="640" cy="110" rx="120" ry="48"/><ellipse cx="700" cy="78" rx="70" ry="55"/><ellipse cx="1030" cy="160" rx="70" ry="28"/></g>`;

@@ -2,9 +2,11 @@
 import { useEffect, useState } from "react";
 import type { Category } from "@/lib/types";
 import { useApp } from "../AppProvider";
+import { useDialog } from "../ui/Dialog";
 
 export function CategoriesTab() {
   const { categories, store, run, events } = useApp();
+  const dialog = useDialog();
   const [rows, setRows] = useState<Category[]>(categories);
   const [draft, setDraft] = useState({ name: "", emoji: "✨", color: "#ff4f9a" });
   useEffect(() => setRows(categories), [categories]);
@@ -29,7 +31,7 @@ export function CategoriesTab() {
                 <td>
                   <div className="actions">
                     <button className="btn btn-small" disabled={!dirty(c)} onClick={() => run(() => store.saveCategory(c), "Saved.")}>Save</button>
-                    <button className="btn btn-small btn-bad-outline" onClick={() => confirm(`Delete "${c.name}"? Its events will become uncategorized.`) && run(() => store.deleteCategory(c.id), "Deleted.")}>Delete</button>
+                    <button className="btn btn-small btn-bad-outline" onClick={async () => { if (await dialog({ title: `Delete "${c.name}"?`, message: "Its events stay on the calendar without a type.", confirm: "Delete", danger: true })) run(() => store.deleteCategory(c.id), "Deleted."); }}>Delete</button>
                   </div>
                 </td>
               </tr>

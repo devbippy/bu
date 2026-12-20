@@ -2,13 +2,13 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { useMemo } from "react";
-import { landscapeArt } from "@/lib/art";
+import { landscapeArt, type LandscapeVariant } from "@/lib/art";
 import { formatDate, formatTime, monthGrid, monthKey, MONTHS, parseMonthKey, shiftMonthKey, WEEKDAYS, ymd, daysInMonth } from "@/lib/dates";
 import { holidaysFor, isRedHoliday, type Holiday } from "@/lib/holidays";
 import { moonPhasesForMonth, PHASE_LABEL, type MoonEvent } from "@/lib/moon";
 import { canSubmit, isAdmin } from "@/lib/permissions";
 import { THEMES, themeFor } from "@/lib/themes";
-import type { Occurrence } from "@/lib/types";
+import type { Occurrence, ThemeName } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { MoonIcon } from "../ui/MoonIcon";
 
@@ -50,14 +50,41 @@ export function MiniMonth({ mk, onPick, title }: { mk: string; onPick?: (mk: str
   );
 }
 
+/** Default poster art per theme, so every month looks dressed even without an uploaded image. */
+function defaultArt(theme: ThemeName, m: number): LandscapeVariant {
+  switch (theme) {
+    case "christmas": return "snow";
+    case "halloween": return "night";
+    case "valentines": return "rose";
+    case "pride": return "rainbow";
+    case "sapphic": return "sunset";
+    default: return m === 12 || m === 1 ? "snow" : "day";
+  }
+}
+
+/** A string of decorations hanging across the top of the image, like a party garland. */
+function Garland({ items }: { items: string[] }) {
+  const n = 9;
+  const path = Array.from({ length: n }, (_, i) => `Q${i * 100 + 50} 34 ${(i + 1) * 100} 0`).join(" ");
+  return (
+    <div className="garland" aria-hidden>
+      <svg viewBox={`0 0 ${n * 100} 40`} preserveAspectRatio="none"><path d={`M0 0 ${path}`} /></svg>
+      {Array.from({ length: n }, (_, i) => (
+        <span key={i} style={{ left: `${((i + 0.5) / n) * 100}%`, animationDelay: `${(i % 3) * -0.7}s` }}>{items[i % items.length]}</span>
+      ))}
+    </div>
+  );
+}
+
 function MoonCard({ m }: { m: MoonEvent }) {
   return (
     <div className="mooncard">
-      <div>
+      <div className="mooncard-text">
         <b>{PHASE_LABEL[m.phase]}</b>
-        <span>{formatDate(m.date, { short: true }).toUpperCase()} · {formatTime(m.time)}</span>
+        <span>{formatDate(m.date, { short: true }).toUpperCase()}</span>
+        <small>{formatTime(m.time)}</small>
       </div>
-      <MoonIcon phase={m.phase} size={44} />
+      <MoonIcon phase={m.phase} size={40} />
     </div>
   );
 }
@@ -101,19 +128,18 @@ export function Poster({ mk, onMonth }: { mk: string; onMonth: (mk: string) => v
   let emptySeen = 0;
 
   const monthHolidays = yearHolidays.filter((h) => h.date.startsWith(mk));
-  const image = ms?.image_url || landscapeArt(m === 12 || m === 1 ? "snow" : m === 6 ? "sunset" : "day");
+  const image = ms?.image_url || landscapeArt(defaultArt(themeName, m));
+  const caption = ms?.caption || (ms?.image_url ? "" : `${MONTHS[m - 1]} ${y} at ${settings.title}`);
 
   return (
     <article className={`poster theme-${themeName}`}>
       <div className="poster-frame">
         <div className="feature">
           <img src={image} alt={ms?.caption ?? `${MONTHS[m - 1]} featured image`} />
-          {theme.decorations.length > 0 && (
-            <div className="decor" aria-hidden>{Array.from({ length: 14 }, (_, i) => <span key={i}>{theme.decorations[i % theme.decorations.length]}</span>)}</div>
-          )}
-          {(ms?.caption || ms?.credit) && (
+          {theme.decorations.length > 0 && <Garland items={theme.decorations} />}
+          {(caption || ms?.credit) && (
             <div className="feature-caption">
-              {ms?.caption && <b>{ms.caption}</b>}
+              {caption && <b>{caption}</b>}
               {ms?.credit && <span>{ms.credit}</span>}
             </div>
           )}
