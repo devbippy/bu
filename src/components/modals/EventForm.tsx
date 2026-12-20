@@ -253,7 +253,7 @@ export function EventForm({ event, date, copy }: { event?: CalEvent; date?: stri
             <MarkdownEditor value={f.description} onChange={(v) => set({ description: v })} placeholder="What's happening? Program, dress code, what to bring…" />
           </div>
           <div className="row gap wrap">
-            <label className="check"><input type="checkbox" checked={!f.color} onChange={(e) => set({ color: e.target.checked ? null : cat?.color ?? settings.primary_color })} /> Use the event type&apos;s color</label>
+            <label className="check"><input type="checkbox" checked={!f.color} onChange={(e) => set({ color: e.target.checked ? null : cat?.color ?? settings.brand_color })} /> Use the event type&apos;s color</label>
             {f.color && <input type="color" value={f.color} onChange={(e) => set({ color: e.target.value })} aria-label="Event color" />}
           </div>
         </Section>
@@ -349,7 +349,7 @@ export function EventForm({ event, date, copy }: { event?: CalEvent; date?: stri
           </span>
           <span className="spacer" />
           <button type="button" className="btn btn-light" onClick={() => setModal(null)}>Cancel</button>
-          <button type="submit" className="btn" disabled={saving}>{saving ? "Saving…" : event ? "Save changes" : direct ? "Publish event" : "Submit for review"}</button>
+          <button type="submit" className="btn btn-acc" disabled={saving}>{saving ? "Saving…" : event ? "Save changes" : direct ? "Publish event" : "Submit for review"}</button>
         </div>
       </form>
     </Modal>

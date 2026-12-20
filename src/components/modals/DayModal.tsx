@@ -17,7 +17,7 @@ export function DayModal({ date }: { date: string }) {
     <Modal onClose={() => setModal(null)} label={formatDate(date, { weekday: true, year: true })}>
       <div className="day">
         <div className="day-head">
-          <b className={new Date(`${date}T00:00:00Z`).getUTCDay() === 0 || hol.some((h) => h.kind === "regular" || h.kind === "special") ? "red" : ""}>{Number(date.slice(8))}</b>
+          <b className={"x " + (new Date(`${date}T00:00:00Z`).getUTCDay() === 0 || hol.some((h) => h.kind === "regular" || h.kind === "special") ? "red" : "")}>{Number(date.slice(8))}</b>
           <div>
             <h2>{formatDate(date, { weekday: true, year: true })}</h2>
             {hol.map((h) => <div key={h.name} className={`hol hol-${h.kind}`}>{h.name}{h.kind === "regular" ? " · Regular holiday" : h.kind === "special" ? " · Special non-working day" : ""}</div>)}
@@ -28,8 +28,7 @@ export function DayModal({ date }: { date: string }) {
           <ul className="day-list">
             {list.map((o) => (
               <li key={o.key}>
-                <button onClick={() => setModal({ kind: "event", occurrence: o })} style={{ ["--c" as string]: colorOf(o.event) }}>
-                  <span className="bar" />
+                <button className="tint" onClick={() => setModal({ kind: "event", occurrence: o })} style={{ ["--c" as string]: colorOf(o.event) }}>
                   <span className="day-emoji">{categoryOf(o.event)?.emoji ?? "📅"}</span>
                   <span><b>{o.event.status === "pending" && "⏳ "}{o.event.title}</b><small>{formatTimeRange(o.event.start_time, o.event.end_time)}{o.event.location_value ? ` · ${o.event.location_value}` : ""}</small></span>
                 </button>
@@ -40,7 +39,7 @@ export function DayModal({ date }: { date: string }) {
         <div className="day-foot">
           {canSubmit(me, settings) ? (
             <>
-              <button className="btn" onClick={() => setModal({ kind: "form", date })}>+ Add an event on this day</button>
+              <button className="btn btn-acc" onClick={() => setModal({ kind: "form", date })}>+ Add an event on this day</button>
               {!publishesDirectly(me, settings) && <span className="muted small">Your event will be reviewed by a mod before it appears.</span>}
             </>
           ) : me ? (

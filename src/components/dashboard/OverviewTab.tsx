@@ -35,11 +35,11 @@ export function OverviewTab({ go }: { go: Go }) {
           <h2 style={{ margin: 0, flex: 1 }}>Quick actions</h2>
         </div>
         <div className="row gap-s wrap" style={{ marginTop: 12 }}>
-          {canSubmit(me, settings) && <button className="btn" onClick={() => setModal({ kind: "form", date: today })}>+ {publishesDirectly(me, settings) ? "New event" : "Suggest an event"}</button>}
+          {canSubmit(me, settings) && <button className="btn btn-acc" onClick={() => setModal({ kind: "form", date: today })}>+ {publishesDirectly(me, settings) ? "New event" : "Suggest an event"}</button>}
           <button className="btn btn-light" onClick={() => go("images")}>🖼️ Submit a monthly image</button>
           <button className="btn btn-light" onClick={() => setModal({ kind: "profile" })}>🎂 Set my birthday</button>
           <Link className="btn btn-light" href="/">📅 Open calendar</Link>
-          {admin && <button className="btn btn-light" onClick={() => go("settings")}>⚙️ Customize calendar</button>}
+          {admin && <button className="btn btn-light" onClick={() => go("settings")}>🎨 Customize the site</button>}
         </div>
       </div>
 

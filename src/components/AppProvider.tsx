@@ -107,7 +107,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const catMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const categoryOf = useCallback((e: CalEvent) => (e.category_id ? catMap.get(e.category_id) : undefined), [catMap]);
-  const colorOf = useCallback((e: CalEvent) => e.color || categoryOf(e)?.color || settings.primary_color, [categoryOf, settings.primary_color]);
+  const colorOf = useCallback((e: CalEvent) => e.color || categoryOf(e)?.color || settings.brand_color, [categoryOf, settings.brand_color]);
   const bdayCat = useMemo(() => categories.find((c) => /birthday/i.test(c.name))?.id ?? null, [categories]);
 
   const occurrences = useCallback((from: string, to: string, opts?: { unfiltered?: boolean }) => {

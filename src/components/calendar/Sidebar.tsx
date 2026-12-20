@@ -1,144 +1,114 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { addDays, diffDays, formatDate, formatTimeRange, MONTHS, parse, WEEKDAYS_LONG, weekday, zonedToInstant } from "@/lib/dates";
+import { useMemo } from "react";
+import { addDays, diffDays, formatDate, monthGrid, MONTHS, parse, parseMonthKey, shiftMonthKey, WEEKDAYS, ymd, daysInMonth } from "@/lib/dates";
+import { holidaysFor, isRedHoliday } from "@/lib/holidays";
 import { isAdmin } from "@/lib/permissions";
 import type { Occurrence } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { Avatar } from "../ui/Avatar";
+import { isBirthdayOcc } from "./bits";
 
-function Countdown({ o }: { o: Occurrence }) {
-  const { settings } = useApp();
-  const target = useMemo(() => zonedToInstant(o.date, o.event.start_time, settings.timezone).getTime(), [o, settings.timezone]);
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => {
-    setNow(Date.now());
-    const t = setInterval(() => setNow(Date.now()), 30000);
-    return () => clearInterval(t);
-  }, []);
-  if (now === null) return null;
-  const ms = Math.max(0, target - now);
-  const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000), m = Math.floor((ms % 3600000) / 60000);
-  if (ms === 0) return <div className="countdown"><b>Happening now</b></div>;
-  return (
-    <div className="countdown">
-      <div><b>{d}</b><span>day{d === 1 ? "" : "s"}</span></div>
-      <div><b>{h}</b><span>hr{h === 1 ? "" : "s"}</span></div>
-      <div><b>{m}</b><span>min</span></div>
-    </div>
-  );
-}
+/** The right rail: tinted mini month, birthdays, holidays. */
+export function Sidebar({ mk, onMonth }: { mk: string; onMonth: (mk: string) => void }) {
+  const { today, occurrences, setModal, me, events, colorOf, categoryOf, settings } = useApp();
+  const { y, m } = parseMonthKey(mk);
+  const weeks = monthGrid(y, m);
+  const monthOcc = occurrences(ymd(y, m, 1), ymd(y, m, daysInMonth(y, m)));
+  const firstByDay = useMemo(() => {
+    const map = new Map<string, Occurrence>();
+    for (const o of monthOcc) if (!map.has(o.date)) map.set(o.date, o);
+    return map;
+  }, [monthOcc]);
+  const reds = useMemo(() => new Set(holidaysFor(y, { ph: settings.show_ph_holidays, pride: false }).filter(isRedHoliday).map((h) => h.date)), [y, settings.show_ph_holidays]);
 
-export function Sidebar() {
-  const { today, occurrences, setModal, categories, filters, setFilters, me, events, colorOf, categoryOf } = useApp();
-  const { y, m, d } = parse(today);
-  const todays = occurrences(today, today);
   const upcoming = occurrences(today, addDays(today, 120), { unfiltered: true });
-  const now = Date.now();
-  const nextEvent = upcoming.find((o) => {
-    if (o.virtual || /birthday/i.test(categoryOf(o.event)?.name ?? "")) return false;
-    if (o.event.status !== "approved") return false;
-    if (o.date > today) return true;
-    // today: only if it hasn't started yet
-    return !!o.event.start_time && zonedToInstant(o.date, o.event.start_time).getTime() > now;
-  });
-  const bdays = upcoming.filter((o) => o.virtual === "birthday" || /birthday/i.test(categoryOf(o.event)?.name ?? "")).slice(0, 6);
+  const bdays = upcoming.filter((o) => isBirthdayOcc(o, categoryOf(o.event))).slice(0, 4);
+  const ty = parse(today).y;
+  const holidays = useMemo(
+    () => [...holidaysFor(ty, { ph: settings.show_ph_holidays, pride: settings.show_pride_dates }), ...holidaysFor(ty + 1, { ph: settings.show_ph_holidays, pride: settings.show_pride_dates })]
+      .filter((h) => h.date >= today && h.kind !== "observance").slice(0, 4),
+    [ty, today, settings.show_ph_holidays, settings.show_pride_dates],
+  );
   const pending = isAdmin(me) ? events.filter((e) => e.status === "pending").length : 0;
 
   return (
-    <aside className="sidebar">
-      <section className="today card">
-        <div className="today-tear">
-          <div className="today-month">{MONTHS[m - 1].toUpperCase()} {y}</div>
-          <div className="today-day">{d}</div>
-          <div className="today-wd">{WEEKDAYS_LONG[weekday(today)]}</div>
-        </div>
-        <div className="today-list">
-          <h2>Today</h2>
-          {todays.length === 0 ? <p className="muted">Nothing on the calendar today. Perfect day to start a VC? 🎧</p> : (
-            <ul>
-              {todays.map((o) => (
-                <li key={o.key}>
-                  <button onClick={() => setModal({ kind: "event", occurrence: o })} style={{ ["--c" as string]: colorOf(o.event) }}>
-                    <span className="bar" />
-                    <span><b>{o.event.title}</b><small>{formatTimeRange(o.event.start_time, o.event.end_time)}</small></span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </section>
-
+    <aside className="rail" aria-label="Month at a glance">
       {pending > 0 && (
-        <Link href="/dashboard?tab=review" className="card pending-card">
-          <b>{pending}</b> event submission{pending === 1 ? "" : "s"} waiting for review →
+        <Link href="/dashboard?tab=review" className="pending-card">
+          <b className="x">{pending}</b> event submission{pending === 1 ? "" : "s"} waiting for review →
         </Link>
       )}
 
-      {nextEvent && (
-        <section className="card next-card">
-          <h2>Next community event</h2>
-          <button className="next-title" onClick={() => setModal({ kind: "event", occurrence: nextEvent })}>
-            {categoryOf(nextEvent.event)?.emoji} {nextEvent.event.title}
-          </button>
-          <p className="muted">{formatDate(nextEvent.date, { weekday: true, short: true })} · {formatTimeRange(nextEvent.event.start_time, nextEvent.event.end_time)}</p>
-          <Countdown o={nextEvent} />
-        </section>
-      )}
+      <section>
+        <div className="r-head">
+          <h2 className="x">{MONTHS[m - 1]} {y !== parse(today).y && <small>{y}</small>}</h2>
+          <button className="round round-s" aria-label="Previous month" onClick={() => onMonth(shiftMonthKey(mk, -1))}>←</button>
+          <button className="round round-s" aria-label="Next month" onClick={() => onMonth(shiftMonthKey(mk, 1))}>→</button>
+        </div>
+        <div className="mini7" role="grid" aria-label={`${MONTHS[m - 1]} ${y}`}>
+          {WEEKDAYS.map((w, i) => <span key={w} className={`w ${i === 0 ? "sun" : ""}`} aria-hidden>{w[0]}</span>)}
+          {weeks.flat().map((d, i) => {
+            if (!d) return <span key={i} className="mt out" />;
+            const o = firstByDay.get(d);
+            const past = d < today;
+            const cls = d === today ? "today" : past ? "past" : o ? "has" : (i % 7 === 0 || reds.has(d)) ? "red" : "";
+            return (
+              <button key={d} className={`mt ${cls}`} style={o ? { ["--c" as string]: colorOf(o.event) } : undefined}
+                onClick={() => setModal({ kind: "day", date: d })}
+                aria-label={`${formatDate(d, { weekday: true })}${o ? ", has events" : ""}`}>
+                {Number(d.slice(8))}
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
-      <section className="card bday-card">
-        <h2>🎂 Birthday corner</h2>
-        {bdays.length === 0 ? <p className="muted">No birthdays in the next few months.</p> : (
-          <ul>
+      <section>
+        <div className="r-head"><h2 className="x">Birthdays</h2></div>
+        {bdays.length === 0 ? <p className="r-note">No birthdays in the next few months.</p> : (
+          <ul className="r-list">
             {bdays.map((o) => {
               const n = diffDays(today, o.date);
               return (
                 <li key={o.key}>
-                  <button onClick={() => setModal({ kind: "event", occurrence: o })}>
-                    <Avatar src={o.virtual ? o.event.cover_url : null} name={o.event.host_name ?? o.event.title} size={30} />
-                    <span><b>{o.event.title.replace(/'s Birthday.*/, "")}</b><small>{formatDate(o.date, { short: true })}</small></span>
-                    <span className={`when ${n === 0 ? "when-today" : ""}`}>{n === 0 ? "Today! 🎉" : n === 1 ? "Tomorrow" : `${n} days`}</span>
-                  </button>
+                  <div className="r-row">
+                    <Avatar src={o.virtual ? o.event.cover_url : null} name={o.event.host_name ?? o.event.title} size={36} />
+                    <div className="r-main">
+                      <button className="r-btn stretch" onClick={() => setModal({ kind: "event", occurrence: o })}>
+                        <b>{o.event.title.replace(/'s Birthday.*/, "")}</b>
+                      </button>
+                      <small>{formatDate(o.date, { short: true })}</small>
+                    </div>
+                    {n === 0 ? <span className="btn btn-acc btn-small">Greet 🎉</span> : <span className="r-when">{n === 1 ? "Tomorrow" : `in ${n} days`}</span>}
+                  </div>
                 </li>
               );
             })}
           </ul>
         )}
-        {me ? (
-          !me.birthday && <button className="linkish" onClick={() => setModal({ kind: "profile" })}>+ Add your birthday</button>
-        ) : null}
+        {me && !me.birthday && <p className="r-note"><button className="linkish" onClick={() => setModal({ kind: "profile" })}>+ Add your birthday</button></p>}
       </section>
 
-      <section className="card filters">
-        <h2>Event types</h2>
-        <div className="catlist">
-          {categories.map((c) => {
-            const on = filters.categories.length === 0 || filters.categories.includes(c.id);
-            return (
-              <button
-                key={c.id} className={`cat ${on ? "" : "cat-off"}`} style={{ ["--c" as string]: c.color }}
-                onClick={() => {
-                  const cur = filters.categories;
-                  // first click isolates a category, later clicks toggle
-                  const next = cur.length === 0 ? [c.id] : cur.includes(c.id) ? cur.filter((x) => x !== c.id) : [...cur, c.id];
-                  setFilters({ categories: next.length === categories.length ? [] : next });
-                }}
-              >
-                <span className="sw" /> {c.emoji} {c.name}
-              </button>
-            );
-          })}
-        </div>
-        <div className="row gap-s wrap">
-          {filters.categories.length > 0 && <button className="linkish" onClick={() => setFilters({ categories: [] })}>Show all types</button>}
-          {me && (
-            <label className="check">
-              <input type="checkbox" checked={filters.mine} onChange={(e) => setFilters({ mine: e.target.checked })} /> Only my events & RSVPs
-            </label>
-          )}
-        </div>
-      </section>
+      {holidays.length > 0 && (
+        <section>
+          <div className="r-head"><h2 className="x">Holidays</h2></div>
+          <ul className="r-list">
+            {holidays.map((h) => (
+              <li key={h.date + h.name}>
+                <div className="r-row" style={{ minHeight: 48 }}>
+                  <span className="r-date">{formatDate(h.date, { short: true })}</span>
+                  <div className="r-main">
+                    <b>{h.kind === "pride" && "🏳️‍🌈 "}{h.name}{h.tentative ? "*" : ""}</b>
+                    <small>{h.kind === "regular" ? "Regular holiday" : h.kind === "special" ? "Special non-working day" : "Pride date"}</small>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+          {holidays.some((h) => h.tentative) && <p className="fine">* Subject to official proclamation.</p>}
+        </section>
+      )}
     </aside>
   );
 }

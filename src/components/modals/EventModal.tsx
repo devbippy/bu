@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 import { useCallback, useEffect, useState } from "react";
-import { formatRange, formatTimeRange } from "@/lib/dates";
+import { formatRange, formatTime, formatTimeRange, MONTHS, parse, weekday, WEEKDAYS } from "@/lib/dates";
 import { downloadICS, googleCalendarUrl } from "@/lib/ics";
 import { canEdit, isAdmin } from "@/lib/permissions";
 import { describeRecurrence } from "@/lib/recurrence";
@@ -12,6 +12,7 @@ import { Avatar } from "../ui/Avatar";
 import { Markdown } from "../ui/Markdown";
 import { useDialog } from "../ui/Dialog";
 import { Modal } from "../ui/Modal";
+import { relWhen, useRsvp } from "../calendar/bits";
 
 const LOCATION_ICON = { none: "", voice: "🔊", text: "💬", external: "🔗", in_person: "📍" } as const;
 const LOCATION_LABEL = { none: "", voice: "Voice channel", text: "Text channel", external: "Online", in_person: "In person" } as const;
@@ -39,7 +40,7 @@ function Memories({ o }: { o: Occurrence }) {
 
   return (
     <section className="ev-section">
-      <h3>📸 Memories</h3>
+      <h3>Memories</h3>
       {list.length === 0 && <p className="muted small">No photos yet{me ? " — add the first one!" : "."}</p>}
       <div className="memories">
         {list.map((m) => (
@@ -69,7 +70,7 @@ function Memories({ o }: { o: Occurrence }) {
 }
 
 export function EventModal({ o: initial }: { o: Occurrence }) {
-  const { events, me, store, run, rsvps, setModal, categoryOf, colorOf, settings, today, serverRoles, toast } = useApp();
+  const { events, me, store, run, rsvps, setModal, categoryOf, colorOf, settings, today, serverRoles, toast, refresh } = useApp();
   // re-read the event so edits and approvals show up without reopening
   const fresh = initial.virtual ? initial.event : events.find((x) => x.id === initial.event.id) ?? initial.event;
   const o: Occurrence = { ...initial, event: fresh };
@@ -89,6 +90,14 @@ export function EventModal({ o: initial }: { o: Occurrence }) {
   async function rsvp(s: RsvpStatus) {
     if (!me) { toast("Log in with Discord to RSVP.", "error"); return; }
     await run(() => store.setRsvp(e.id, o.date, mine?.status === s ? null : s));
+  }
+
+  async function share(copyOnly = false) {
+    if (!copyOnly && typeof navigator.share === "function") {
+      try { await navigator.share({ title: e.title, url: link }); return; } catch { /* cancelled */ return; }
+    }
+    await navigator.clipboard?.writeText(link);
+    toast("Link copied!");
   }
 
   async function remove() {
@@ -113,39 +122,66 @@ export function EventModal({ o: initial }: { o: Occurrence }) {
     close();
   }
 
+  const r = useRsvp(o);
+  const [calOpen, setCalOpen] = useState(false);
+  const names = going.slice(0, 2).map((x) => x.username);
+  const peopleLine = going.length === 0 ? (isPast ? "No RSVPs were recorded." : "No one yet. Be the first!")
+    : going.length === 1 ? `${names[0]} ${isPast ? "went" : "is in"}`
+    : going.length === 2 ? `${names[0]} and ${names[1]} ${isPast ? "went" : "are in"}`
+    : `${names[0]}, ${names[1]} and ${going.length - 2} more ${isPast ? "went" : "are in"}`;
+  const { m, d } = parse(o.date);
+  const multi = o.endDate !== o.date;
+
   return (
     <Modal onClose={close} label={e.title} wide>
       <div className="ev" style={{ ["--c" as string]: color }}>
-        {e.cover_url ? <div className="ev-cover"><img src={e.cover_url} alt="" /></div> : <div className="ev-band" />}
-        <div className="ev-body">
-          <div className="row gap-s wrap">
-            {cat && <span className="tag" style={{ ["--c" as string]: cat.color }}>{cat.emoji} {cat.name}</span>}
-            {e.status === "pending" && <span className="tag tag-warn">⏳ Pending review</span>}
+        <header className="ev-hero">
+          <div className="ev-hero-top">
+            {!o.virtual && <button className="btn btn-line btn-small" onClick={() => share()}>Share</button>}
+          </div>
+          <svg className="ev-star" viewBox="0 0 100 100" aria-hidden><path fill="currentColor" d="M50 0c3 27 23 47 50 50-27 3-47 23-50 50-3-27-23-47-50-50C27 47 47 27 50 0Z" /></svg>
+          <h2 className="ev-title x">{o.virtual === "birthday" && "🎂 "}{e.title}</h2>
+        </header>
+
+        <div className="ev-panel">
+          <div className="ev-chips">
+            {cat && <span className="tag tag-ink">{cat.emoji} {cat.name}</span>}
+            <span className="tag tag-line">{isPast ? "Past event" : relWhen(today, o.date)}</span>
+            {e.status === "pending" && <span className="tag tag-warn">Pending review</span>}
             {e.status === "rejected" && <span className="tag tag-bad">Not approved{e.rejection_reason ? `: ${e.rejection_reason}` : ""}</span>}
             {e.visibility === "roles" && (
-              <span className="tag tag-lock">🔒 {e.visible_roles.map((r) => serverRoles.find((x) => x.id === r)?.name ?? r).join(", ")}</span>
+              <span className="tag tag-lock">🔒 {e.visible_roles.map((x) => serverRoles.find((y) => y.id === x)?.name ?? x).join(", ")}</span>
             )}
-            {isPast && <span className="tag tag-muted">Past event</span>}
+            {e.host_name && <span className="by">by <b>{e.host_name}</b></span>}
           </div>
-          <h2 className="ev-title">{e.title}</h2>
 
-          <dl className="ev-facts">
-            <div><dt>🗓️</dt><dd>{formatRange(o.date, o.endDate !== o.date ? o.endDate : null)}<br /><span className="muted">{formatTimeRange(e.start_time, e.end_time)}{e.start_time && ` (${settings.timezone.replace("_", " ")} time)`}</span></dd></div>
-            {e.recurrence && <div><dt>🔁</dt><dd>{describeRecurrence(e.recurrence, e.start_date)}</dd></div>}
-            {e.location_type !== "none" && (e.location_value || e.location_url) && (
-              <div><dt>{LOCATION_ICON[e.location_type]}</dt><dd>
-                <span className="muted small">{LOCATION_LABEL[e.location_type]}</span><br />
-                {safeHref(e.location_url) ? <a href={safeHref(e.location_url)} target="_blank" rel="noreferrer">{e.location_value || e.location_url}</a> : e.location_value}
-              </dd></div>
+          <div className="ev-nums">
+            <div><small>{multi ? "From" : WEEKDAYS[weekday(o.date)]}</small><b className="x">{d}<em>{MONTHS[m - 1].slice(0, 3)}</em></b></div>
+            {multi ? (
+              <div><small>Until</small><b className="x">{parse(o.endDate).d}<em>{MONTHS[parse(o.endDate).m - 1].slice(0, 3)}</em></b></div>
+            ) : (
+              <div><small>Starts</small><b className="x">{e.start_time ? clock(e.start_time) : "All"}<em>{e.start_time ? ampm(e.start_time) : "day"}</em></b></div>
             )}
-            {e.host_name && <div><dt>🎤</dt><dd>Hosted by <b>{e.host_name}</b></dd></div>}
-          </dl>
+            <div><small>Ends</small><b className="x">{e.end_time ? clock(e.end_time) : "—"}{e.end_time && <em>{ampm(e.end_time)}</em>}</b></div>
+          </div>
+          {(e.start_time || e.recurrence) && (
+            <p className="fine">{formatRange(o.date, multi ? o.endDate : null)}{e.start_time && ` · ${formatTimeRange(e.start_time, e.end_time)} ${settings.timezone.replace("_", " ")} time`}{e.recurrence && ` · 🔁 ${describeRecurrence(e.recurrence, e.start_date)}`}</p>
+          )}
 
-          {e.description && <Markdown>{e.description}</Markdown>}
+          {e.location_type !== "none" && (e.location_value || e.location_url) && (
+            <div className="ev-row">
+              <span className="ico" aria-hidden>{LOCATION_ICON[e.location_type]}</span>
+              <div className="main"><small>Where · {LOCATION_LABEL[e.location_type]}</small><span>{e.location_value || e.location_url}</span></div>
+              {safeHref(e.location_url) && <a className="btn btn-line btn-small" href={safeHref(e.location_url)} target="_blank" rel="noreferrer">Open</a>}
+            </div>
+          )}
+
+          {e.cover_url && <div className="ev-cover"><img src={e.cover_url} alt="" /></div>}
+          {e.description && <div className="ev-desc"><Markdown>{e.description}</Markdown></div>}
 
           {e.attachments.length > 0 && (
             <section className="ev-section">
-              <h3>📎 Attachments</h3>
+              <h3>Attachments</h3>
               <div className="attachments">
                 {e.attachments.map((a, i) =>
                   a.kind === "image" ? (
@@ -160,46 +196,79 @@ export function EventModal({ o: initial }: { o: Occurrence }) {
 
           {e.rsvp_enabled && !o.virtual && (
             <section className="ev-section">
-              <h3>{isPast ? "Who came" : "Are you coming?"}</h3>
-              {!isPast && (
+              <h3>{isPast ? "Who came" : "Who's going"}</h3>
+              <div className="ev-people">
+                {going.length + interested.length > 0 && (
+                  <div className="stack">
+                    {[...going, ...interested].slice(0, 12).map((x) => (
+                      <span key={x.user_id} className={x.status === "interested" ? "faded" : ""}><Avatar src={x.avatar_url} name={x.username} size={34} /></span>
+                    ))}
+                  </div>
+                )}
+                <p><b>{peopleLine}</b>{interested.length > 0 && <span className="muted"> · {interested.length} interested</span>}</p>
+              </div>
+              {!isPast && r.can && (
                 <div className="rsvp">
-                  {([["going", "✅ Going"], ["interested", "⭐ Interested"], ["not_going", "Can't make it"]] as const).map(([s, label]) => (
-                    <button key={s} className={`btn btn-small ${mine?.status === s ? "" : "btn-light"}`} onClick={() => rsvp(s)}>{label}</button>
+                  {([["interested", "⭐ Interested"], ["not_going", "Can't make it"]] as const).map(([s, label]) => (
+                    <button key={s} className={`btn btn-small ${mine?.status === s ? "" : "btn-line"}`} aria-pressed={mine?.status === s} onClick={() => rsvp(s)}>{label}</button>
                   ))}
                 </div>
               )}
-              <p className="muted small">{going.length} going · {interested.length} interested</p>
-              <div className="stack">
-                {[...going, ...interested].slice(0, 16).map((r) => (
-                  <span key={r.user_id} className={r.status === "interested" ? "faded" : ""}><Avatar src={r.avatar_url} name={r.username} size={30} /></span>
-                ))}
-              </div>
             </section>
           )}
 
           {!o.virtual && isPast && <Memories o={o} />}
 
-          <div className="ev-actions">
-            <a className="btn btn-light btn-small" href={googleCalendarUrl(o, settings.timezone, link)} target="_blank" rel="noreferrer">+ Google Calendar</a>
-            <button className="btn btn-light btn-small" onClick={() => downloadICS(o, settings.timezone, link)}>⬇ .ics</button>
-            {!o.virtual && <button className="btn btn-light btn-small" onClick={() => { navigator.clipboard?.writeText(link); toast("Link copied!"); }}>🔗 Copy link</button>}
-            <span className="spacer" />
-            {isAdmin(me) && e.status === "pending" && (
-              <>
-                <button className="btn btn-small btn-ok" onClick={() => run(() => store.reviewEvent(e.id, "approved"), "Approved and published!").then(close)}>Approve</button>
-                <button className="btn btn-small btn-bad" onClick={async () => {
-                  const reason = await dialog({ title: "Decline this submission?", input: { label: "Reason (the submitter will see this)", placeholder: "e.g. Clashes with the Christmas party, can we move it?", optional: true }, confirm: "Decline", danger: true });
-                  if (reason === null) return;
-                  run(() => store.reviewEvent(e.id, "rejected", reason || undefined), "Submission declined.").then(close);
-                }}>Decline</button>
-              </>
-            )}
-            {editable && <button className="btn btn-small" onClick={() => setModal({ kind: "form", event: e })}>Edit</button>}
-            {editable && <button className="btn btn-small btn-bad-outline" onClick={remove}>Delete</button>}
-          </div>
+          {(editable || (isAdmin(me) && e.status === "pending")) && (
+            <div className="ev-mod">
+              <span className="label">Manage</span>
+              {isAdmin(me) && e.status === "pending" && (
+                <>
+                  <button className="btn btn-small btn-ok" onClick={() => run(() => store.reviewEvent(e.id, "approved"), "Approved and published!").then(close)}>Approve</button>
+                  <button className="btn btn-small btn-bad-outline" onClick={async () => {
+                    const reason = await dialog({ title: "Decline this submission?", input: { label: "Reason (the submitter will see this)", placeholder: "e.g. Clashes with the Christmas party, can we move it?", optional: true }, confirm: "Decline", danger: true });
+                    if (reason === null) return;
+                    run(() => store.reviewEvent(e.id, "rejected", reason || undefined), "Submission declined.").then(close);
+                  }}>Decline</button>
+                </>
+              )}
+              {editable && <button className="btn btn-small" onClick={() => setModal({ kind: "form", event: e })}>Edit</button>}
+              {editable && <button className="btn btn-small btn-line" onClick={() => setModal({ kind: "form", copy: e, date: o.date })}>Duplicate</button>}
+              {editable && <button className="btn btn-small btn-bad-outline" onClick={remove}>Delete</button>}
+            </div>
+          )}
           {e.created_by_name && !o.virtual && <p className="fine">Added by {e.created_by_name}</p>}
         </div>
+
+        <footer className="ev-foot">
+          <div className="pop">
+            <button className="round" aria-label="Add to your calendar" aria-expanded={calOpen} title="Add to your calendar" onClick={() => setCalOpen(!calOpen)}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M8 3v4M16 3v4M3 10h18M12 13v5M9.5 15.5h5" /></svg>
+            </button>
+            {calOpen && (
+              <div className="pop-menu">
+                <a href={googleCalendarUrl(o, settings.timezone, link)} target="_blank" rel="noreferrer" onClick={() => setCalOpen(false)}>Google Calendar</a>
+                <button onClick={() => { downloadICS(o, settings.timezone, link); setCalOpen(false); }}>Apple / Outlook (.ics)</button>
+                {!o.virtual && <button onClick={() => { share(true); setCalOpen(false); }}>Copy link</button>}
+              </div>
+            )}
+          </div>
+          {r.can && !isPast ? (
+            me ? (
+              <button className={`btn btn-big ${mine?.status === "going" ? "" : "btn-acc"}`} aria-pressed={mine?.status === "going"} onClick={() => rsvp("going")}>
+                {mine?.status === "going" ? "✓ You're going" : "I'm going"}
+              </button>
+            ) : (
+              <button className="btn btn-big btn-discord" onClick={async () => { await store.signIn(); await refresh(); }}>Log in with Discord to RSVP</button>
+            )
+          ) : (
+            <a className="btn btn-big btn-line" href={googleCalendarUrl(o, settings.timezone, link)} target="_blank" rel="noreferrer">Add to Google Calendar</a>
+          )}
+        </footer>
       </div>
     </Modal>
   );
 }
+
+function clock(t: string) { return formatTime(t).replace(/ (AM|PM)$/, ""); }
+function ampm(t: string) { return Number(t.slice(0, 2)) >= 12 ? "pm" : "am"; }

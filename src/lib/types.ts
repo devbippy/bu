@@ -152,7 +152,28 @@ export interface Settings {
   allow_member_submissions: boolean;
   contributors_auto_publish: boolean;
   timezone: string;
+  /* ── look & feel (concept D) ── */
+  /** short wordmark in the header, e.g. "BADING U." */
+  short_name: string;
+  /** the one brand colour: buttons, today, links */
+  brand_color: string;
+  /** what visitors see before they pick Light / Dark themselves */
+  default_mode: ColorMode;
+  /** how strongly event colours tint cards and calendar days */
+  tint_strength: "soft" | "medium" | "bold";
+  /** the little tilt on the featured ticket cards */
+  tilt_cards: boolean;
+  /** big heading on the home page */
+  hero_heading: string;
+  /** how many featured tickets to show at the top (0 hides them) */
+  featured_count: number;
+  /** the view people land on */
+  default_view: "upcoming" | "month";
+  /** short line shown under the heading, optional */
+  announcement: string;
 }
+
+export type ColorMode = "system" | "light" | "dark";
 
 export interface ServerRole {
   id: string;
@@ -182,4 +203,13 @@ export const DEFAULT_SETTINGS: Settings = {
   allow_member_submissions: true,
   contributors_auto_publish: true,
   timezone: "Asia/Manila",
+  short_name: "Bading U.",
+  brand_color: "#ff4f7b",
+  default_mode: "system",
+  tint_strength: "medium",
+  tilt_cards: true,
+  hero_heading: "This week at BU",
+  featured_count: 2,
+  default_view: "upcoming",
+  announcement: "",
 };

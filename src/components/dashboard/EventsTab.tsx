@@ -34,7 +34,7 @@ export function EventsTab() {
     <>
       <div className="row gap wrap">
         <h1 style={{ flex: 1 }}>{admin ? "All events" : "My events"}</h1>
-        {canSubmit(me, settings) && <button className="btn" onClick={() => setModal({ kind: "form", date: today })}>+ New event</button>}
+        {canSubmit(me, settings) && <button className="btn btn-acc" onClick={() => setModal({ kind: "form", date: today })}>+ New event</button>}
       </div>
       <p className="dash-sub">{admin ? "Create, edit and delete any event. Recurring events are listed once." : "Events you've created or submitted."}</p>
       <div className="filters-row">
