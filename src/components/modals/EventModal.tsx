@@ -5,6 +5,7 @@ import { formatRange, formatTimeRange } from "@/lib/dates";
 import { downloadICS, googleCalendarUrl } from "@/lib/ics";
 import { canEdit, isAdmin } from "@/lib/permissions";
 import { describeRecurrence } from "@/lib/recurrence";
+import { safeHref } from "@/lib/url";
 import type { Memory, Occurrence, RsvpStatus } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { Avatar } from "../ui/Avatar";
@@ -42,7 +43,7 @@ function Memories({ o }: { o: Occurrence }) {
       <div className="memories">
         {list.map((m) => (
           <figure key={m.id}>
-            <a href={m.image_url} target="_blank" rel="noreferrer"><img src={m.image_url} alt={m.caption ?? ""} /></a>
+            <a href={safeHref(m.image_url)} target="_blank" rel="noreferrer"><img src={m.image_url} alt={m.caption ?? ""} /></a>
             <figcaption>
               {m.caption && <span>{m.caption}</span>}
               <small>— {m.added_by_name}</small>
@@ -128,7 +129,7 @@ export function EventModal({ o: initial }: { o: Occurrence }) {
             {e.location_type !== "none" && (e.location_value || e.location_url) && (
               <div><dt>{LOCATION_ICON[e.location_type]}</dt><dd>
                 <span className="muted small">{LOCATION_LABEL[e.location_type]}</span><br />
-                {e.location_url ? <a href={e.location_url} target="_blank" rel="noreferrer">{e.location_value || e.location_url}</a> : e.location_value}
+                {safeHref(e.location_url) ? <a href={safeHref(e.location_url)} target="_blank" rel="noreferrer">{e.location_value || e.location_url}</a> : e.location_value}
               </dd></div>
             )}
             {e.host_name && <div><dt>🎤</dt><dd>Hosted by <b>{e.host_name}</b></dd></div>}
@@ -142,9 +143,9 @@ export function EventModal({ o: initial }: { o: Occurrence }) {
               <div className="attachments">
                 {e.attachments.map((a, i) =>
                   a.kind === "image" ? (
-                    <a key={i} href={a.url} target="_blank" rel="noreferrer" className="att-img"><img src={a.url} alt={a.name} /></a>
+                    <a key={i} href={safeHref(a.url)} target="_blank" rel="noreferrer" className="att-img"><img src={a.url} alt={a.name} /></a>
                   ) : (
-                    <a key={i} href={a.url} target="_blank" rel="noreferrer" className="att-link">{a.kind === "file" ? "📄" : "🔗"} {a.name || a.url}</a>
+                    <a key={i} href={safeHref(a.url)} target="_blank" rel="noreferrer" className="att-link">{a.kind === "file" ? "📄" : "🔗"} {a.name || a.url}</a>
                   ),
                 )}
               </div>

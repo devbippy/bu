@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { formatDate, parse, WEEKDAYS, weekday } from "@/lib/dates";
 import { isAdmin, publishesDirectly } from "@/lib/permissions";
 import { describeRecurrence } from "@/lib/recurrence";
+import { safeHref } from "@/lib/url";
 import type { Attachment, CalEvent, EventInput, Freq, LocationType, Recurrence } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { ImageField } from "../ui/ImageField";
@@ -327,7 +328,7 @@ export function EventForm({ event, date, copy }: { event?: CalEvent; date?: stri
           {f.attachments.length > 0 && (
             <ul className="attlist">
               {f.attachments.map((a, i) => (
-                <li key={i}>{a.kind === "image" ? "🖼️" : a.kind === "file" ? "📄" : "🔗"} <a href={a.url} target="_blank" rel="noreferrer">{a.name || a.url}</a>
+                <li key={i}>{a.kind === "image" ? "🖼️" : a.kind === "file" ? "📄" : "🔗"} <a href={safeHref(a.url)} target="_blank" rel="noreferrer">{a.name || a.url}</a>
                   <button type="button" className="linkish small" onClick={() => set({ attachments: f.attachments.filter((_, j) => j !== i) })}>remove</button></li>
               ))}
             </ul>
