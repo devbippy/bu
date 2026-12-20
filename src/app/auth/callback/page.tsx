@@ -24,9 +24,13 @@ export default function AuthCallback() {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session.access_token}` },
         body: JSON.stringify({ provider_token: data.session.provider_token ?? null }),
       });
-      if (res.status === 403) {
+      if (!res.ok) {
+        // fail closed: if we couldn't check who this is, don't let them in
+        const body = await res.json().catch(() => ({}));
         await sb.auth.signOut();
-        setMsg((await res.json()).error ?? "This calendar is for server members only.");
+        setMsg(res.status === 403
+          ? body.error ?? "This calendar is for server members only."
+          : `Login couldn't be completed: ${body.error ?? `server error ${res.status}`}`);
         return;
       }
       window.location.replace(next);
