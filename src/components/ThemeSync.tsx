@@ -20,5 +20,13 @@ export function ThemeSync() {
     el.setAttribute("data-season", name);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
+  const icon = settings.favicon_url || settings.logo_url;
+  useEffect(() => {
+    if (!ready) return;
+    document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]').forEach((l) => l.dataset.custom || l.remove());
+    let link = document.querySelector<HTMLLinkElement>('link[data-custom]');
+    if (!link) { link = document.createElement("link"); link.rel = "icon"; link.dataset.custom = "1"; document.head.appendChild(link); }
+    link.href = icon || "/icon.svg";
+  }, [icon, ready]);
   return null;
 }

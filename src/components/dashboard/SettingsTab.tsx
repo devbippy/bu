@@ -119,6 +119,16 @@ export function SettingsTab() {
             <Row label="Logo" hint="Square image, shown next to the wordmark.">
               <div style={{ maxWidth: 220 }}><ImageField label="" value={s.logo_url} folder="branding" aspect="1 / 1" onChange={(v) => set({ logo_url: v })} /></div>
             </Row>
+            <Row label="Tab icon" hint="The little picture on the browser tab. Square PNG works best. Empty = uses the logo, or the BU icon.">
+              <div className="row gap wrap">
+                <div style={{ width: 120 }}><ImageField label="" value={s.favicon_url} folder="branding" aspect="1 / 1" onChange={(v) => set({ favicon_url: v })} /></div>
+                <div className="tabpv" aria-hidden>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={s.favicon_url || s.logo_url || "/icon.svg"} alt="" width={16} height={16} />
+                  <span>{s.title}</span>
+                </div>
+              </div>
+            </Row>
           </section>
 
           <section className="section">
