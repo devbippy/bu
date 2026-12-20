@@ -4,9 +4,14 @@ import { DEFAULT_SETTINGS, type CalEvent, type ImageSubmission, type Memory, typ
 import type { Store } from "./types";
 
 let client: SupabaseClient | null = null;
+
+/** Accept the URL however it was pasted: trims spaces, a trailing slash, or a copied /rest/v1 path. */
+export function projectUrl(raw = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""): string {
+  return raw.trim().replace(/\/+(rest|auth)\/v1\/?.*$/, "").replace(/\/+$/, "");
+}
 export function supabase(): SupabaseClient {
   if (!client) {
-    client = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    client = createClient(projectUrl(), process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!.trim(), {
       auth: { flowType: "pkce", persistSession: true, detectSessionInUrl: true },
     });
   }
