@@ -24,7 +24,7 @@ export function Dashboard() {
     { id: "images", label: "🖼️ Featured images", show: true },
     { id: "categories", label: "🏷️ Event types", show: admin },
     { id: "members", label: "👥 Members & roles", show: admin },
-    { id: "settings", label: "⚙️ Calendar settings", show: admin },
+    { id: "settings", label: "🎨 Customize", show: admin },
   ];
   const requested = (params.get("tab") as Tab) || "overview";
   const tab = tabs.find((t) => t.id === requested && t.show)?.id ?? "overview";

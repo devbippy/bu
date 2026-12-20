@@ -47,14 +47,14 @@ function seed(): DemoDB {
     member("u-lou", "Lou Bautista", "member", "#0aa5a8", "2001-01-08", true, ["role-verified"]),
   ];
   const categories: Category[] = [
-    { id: "c-vc", name: "VC Hangouts", color: "#5865f2", emoji: "🎧", sort_order: 1 },
-    { id: "c-gaming", name: "Gaming", color: "#16a34a", emoji: "🎮", sort_order: 2 },
-    { id: "c-movie", name: "Movie Nights", color: "#9b51e0", emoji: "🍿", sort_order: 3 },
-    { id: "c-bday", name: "Birthdays", color: "#ff4f9a", emoji: "🎂", sort_order: 4 },
-    { id: "c-holiday", name: "Holidays", color: "#e3110f", emoji: "🎉", sort_order: 5 },
-    { id: "c-community", name: "Community Activities", color: "#f97316", emoji: "💬", sort_order: 6 },
-    { id: "c-announce", name: "Server Announcements", color: "#0a3fa8", emoji: "📣", sort_order: 7 },
-    { id: "c-milestone", name: "Milestones", color: "#c99700", emoji: "🏆", sort_order: 8 },
+    { id: "c-vc", name: "VC Hangouts", color: "#4361ff", emoji: "🎧", sort_order: 1 },
+    { id: "c-gaming", name: "Gaming", color: "#1fbf75", emoji: "🎮", sort_order: 2 },
+    { id: "c-movie", name: "Movie Nights", color: "#18b4d4", emoji: "🍿", sort_order: 3 },
+    { id: "c-bday", name: "Birthdays", color: "#b45cff", emoji: "🎂", sort_order: 4 },
+    { id: "c-holiday", name: "Holidays", color: "#ff5a4f", emoji: "🎉", sort_order: 5 },
+    { id: "c-community", name: "Community Activities", color: "#ffb21e", emoji: "💬", sort_order: 6 },
+    { id: "c-announce", name: "Server Announcements", color: "#ff7a45", emoji: "📣", sort_order: 7 },
+    { id: "c-milestone", name: "Milestones", color: "#e2c400", emoji: "🏆", sort_order: 8 },
   ];
   const base = (p: Partial<CalEvent> & Pick<CalEvent, "title" | "start_date">): CalEvent => ({
     id: uid(), cover_url: null, description: "", end_date: null, start_time: null, end_time: null,

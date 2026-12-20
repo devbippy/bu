@@ -1,47 +1,26 @@
 import type { MonthSetting, Settings, ThemeName } from "./types";
 
+/**
+ * Themes only change the accent colour (and a little mood), never the page
+ * background, so light and dark mode always stay calm and readable.
+ */
 export interface Theme {
   label: string;
-  primary?: string;
+  /** accent for this theme; classic uses the admin's brand colour */
   accent?: string;
-  background?: string;
-  /** frame stripe for the poster border */
-  frame?: string;
+  /** a tiny emoji used in the theme picker and month heading */
+  mark: string;
+  /** decorations kept for the dashboard picker */
   decorations: string[];
 }
 
 export const THEMES: Record<ThemeName, Theme> = {
-  classic: { label: "Classic wall calendar", decorations: [] },
-  sapphic: {
-    label: "Sapphic sunset",
-    primary: "#a30262", accent: "#d52d00", background: "#fff3ee",
-    frame: "linear-gradient(90deg,#d52d00,#ff9a56,#ffffff,#d362a4,#a30262)",
-    decorations: ["🧡", "🤍", "💗"],
-  },
-  christmas: {
-    label: "Christmas (Paskong Pinoy)",
-    primary: "#0f6b37", accent: "#c8102e", background: "#f1f7f2",
-    frame: "repeating-linear-gradient(45deg,#c8102e 0 14px,#ffffff 14px 28px)",
-    decorations: ["⭐", "🎄", "❄️", "🎁", "🔔"],
-  },
-  halloween: {
-    label: "Halloween / Undas",
-    primary: "#3b1d6e", accent: "#f97316", background: "#f7f1ea",
-    frame: "repeating-linear-gradient(90deg,#1c1917 0 18px,#f97316 18px 36px)",
-    decorations: ["🎃", "🦇", "👻", "🕯️"],
-  },
-  valentines: {
-    label: "Valentine's",
-    primary: "#b0124f", accent: "#ff2e63", background: "#fff1f5",
-    frame: "repeating-linear-gradient(90deg,#ff2e63 0 16px,#ffc2d4 16px 32px)",
-    decorations: ["💌", "💗", "🌹", "💕"],
-  },
-  pride: {
-    label: "Pride",
-    primary: "#5b21b6", accent: "#e40303", background: "#faf7ff",
-    frame: "linear-gradient(90deg,#e40303,#ff8c00,#ffed00,#008026,#004dff,#750787)",
-    decorations: ["🏳️‍🌈", "🏳️‍⚧️", "💜"],
-  },
+  classic: { label: "Brand colour", mark: "●", decorations: [] },
+  sapphic: { label: "Sapphic sunset", accent: "#ff6a3d", mark: "🧡", decorations: ["🧡", "🤍", "💗"] },
+  christmas: { label: "Paskong Pinoy", accent: "#e8434f", mark: "⭐", decorations: ["⭐", "🎄", "❄️"] },
+  halloween: { label: "Undas / Halloween", accent: "#ff8a1f", mark: "🎃", decorations: ["🎃", "🦇", "👻"] },
+  valentines: { label: "Valentine's", accent: "#ff4f8b", mark: "💌", decorations: ["💌", "💗", "🌹"] },
+  pride: { label: "Pride", accent: "#a45cff", mark: "🏳️‍🌈", decorations: ["🏳️‍🌈", "🏳️‍⚧️", "💜"] },
 };
 
 const SEASONAL: Record<number, ThemeName> = { 2: "valentines", 6: "pride", 10: "halloween", 12: "christmas" };
@@ -52,14 +31,46 @@ export function themeFor(month: number, settings: Settings, ms?: MonthSetting): 
   return settings.theme;
 }
 
+export function accentFor(name: ThemeName, settings: Settings): string {
+  return name === "classic" ? settings.brand_color : THEMES[name].accent ?? settings.brand_color;
+}
+
+const TINT = { soft: [14, 18, 30, 40], medium: [20, 24, 40, 50], bold: [30, 34, 55, 62] } as const;
+
+/** CSS variables for the accent + tint strength. Backgrounds come from the stylesheet. */
 export function themeVars(name: ThemeName, settings: Settings): Record<string, string> {
-  const t = THEMES[name];
-  const primary = name === "classic" ? settings.primary_color : t.primary ?? settings.primary_color;
-  const accent = name === "classic" ? settings.accent_color : t.accent ?? settings.accent_color;
+  const acc = accentFor(name, settings);
+  const [td, tl, ed, el] = TINT[settings.tint_strength] ?? TINT.medium;
   return {
-    "--primary": primary,
-    "--accent": accent,
-    "--bg": name === "classic" ? settings.background_color : t.background ?? settings.background_color,
-    "--frame": t.frame ?? primary,
+    "--acc": acc,
+    "--on-acc": onColor(acc),
+    "--tint-d": `${td}%`,
+    "--tint-l": `${tl}%`,
+    "--edge-d": `${ed}%`,
+    "--edge-l": `${el}%`,
   };
 }
+
+/** Dark or white text, whichever reads better on the given colour. */
+export function onColor(hex: string): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return "#120a0e";
+  const n = parseInt(m[1], 16);
+  const lin = (c: number) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+  const L = 0.2126 * lin(n >> 16) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+  // contrast against near-black vs white
+  return (L + 0.05) / 0.06 >= 1.05 / (L + 0.05) ? "#120a0e" : "#ffffff";
+}
+
+/** Suggested brand colours for the Customize panel. */
+export const BRAND_PRESETS = [
+  { name: "BU pink", color: "#ff4f7b" },
+  { name: "Sunset", color: "#ff6a3d" },
+  { name: "Lilac", color: "#a45cff" },
+  { name: "Ocean", color: "#3b6cff" },
+  { name: "Mint", color: "#1fbf75" },
+  { name: "Gold", color: "#f2b400" },
+];
+
+/** The concept D palette, handy for event types. */
+export const EVENT_PALETTE = ["#1fbf75", "#4361ff", "#ffb21e", "#ff4f7b", "#b45cff", "#ff7a45", "#18b4d4", "#e2c400", "#ff5a4f", "#8a94a6"];

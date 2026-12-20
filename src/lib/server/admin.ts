@@ -16,7 +16,8 @@ export async function requestUser(req: Request): Promise<{ db: SupabaseClient; u
   const db = adminClient();
   const { data, error } = await db.auth.getUser(token);
   if (error || !data.user) return null;
-  const { data: profile } = await db.from("profiles").select("*").eq("id", data.user.id).single();
+  const { data: profile, error: pErr } = await db.from("profiles").select("*").eq("id", data.user.id).single();
+  if (pErr) throw new Error(`Couldn't read your profile: ${pErr.message}`);
   if (!profile) return null;
   return { db, userId: data.user.id, profile: profile as Profile };
 }

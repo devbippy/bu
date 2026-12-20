@@ -6,6 +6,15 @@ import { myGuildMember } from "@/lib/server/discord";
  * own OAuth token, stores them (for role-only events), and promotes configured mods.
  */
 export async function POST(req: Request) {
+  try {
+    return await sync(req);
+  } catch (e) {
+    console.error(e);
+    return json({ error: (e as Error).message }, 500);
+  }
+}
+
+async function sync(req: Request) {
   const who = await requestUser(req);
   if (!who) return json({ error: "Not logged in" }, 401);
   const { provider_token } = (await req.json().catch(() => ({}))) as { provider_token?: string | null };
@@ -43,6 +52,9 @@ export async function POST(req: Request) {
   else if (roles.some((r) => envList("DISCORD_CONTRIBUTOR_ROLE_IDS").includes(r)) && rank[role] < 1) role = "contributor";
   if (role !== profile.role) patch.role = role;
 
-  if (Object.keys(patch).length) await db.from("profiles").update(patch).eq("id", userId);
+  if (Object.keys(patch).length) {
+    const { error } = await db.from("profiles").update(patch).eq("id", userId);
+    if (error) throw new Error(error.message);
+  }
   return json({ ok: true, role });
 }
