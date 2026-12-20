@@ -1,4 +1,5 @@
 "use client";
+import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { useAdminDefaultMode } from "@/lib/colorMode";
 import { parse } from "@/lib/dates";
@@ -21,12 +22,17 @@ export function ThemeSync() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   const icon = settings.favicon_url || settings.logo_url;
+  const path = usePathname();
   useEffect(() => {
     if (!ready) return;
-    document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]').forEach((l) => l.dataset.custom || l.remove());
-    let link = document.querySelector<HTMLLinkElement>('link[data-custom]');
-    if (!link) { link = document.createElement("link"); link.rel = "icon"; link.dataset.custom = "1"; document.head.appendChild(link); }
-    link.href = icon || "/icon.svg";
-  }, [icon, ready]);
+    // Only change attributes: Next.js owns these <link> tags and removes them itself on
+    // navigation, so removing or adding our own here breaks page switching.
+    document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]').forEach((l) => {
+      if (!l.dataset.orig) l.dataset.orig = l.getAttribute("href") ?? "";
+      const href = icon || l.dataset.orig;
+      if (l.getAttribute("href") !== href) l.setAttribute("href", href);
+      if (icon) l.removeAttribute("type"); else if (l.dataset.orig.includes(".svg")) l.setAttribute("type", "image/svg+xml");
+    });
+  }, [icon, ready, path]);
   return null;
 }
